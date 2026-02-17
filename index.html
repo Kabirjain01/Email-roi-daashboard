@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email Personalization ROI Calculator</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      background: #f5f7fb;
+      color: #1f2937;
+    }
+
+    header {
+      background: #002a5c;
+      color: white;
+      padding: 24px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 28px;
+    }
+
+    header p {
+      margin: 8px 0 0;
+      opacity: 0.9;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 30px auto;
+      padding: 0 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+    }
+
+    h2 {
+      margin-top: 0;
+    }
+
+    label {
+      display: block;
+      margin-top: 14px;
+      font-weight: 600;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      margin-top: 6px;
+      font-size: 14px;
+    }
+
+    button {
+      margin-top: 18px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: none;
+      background: #2563eb;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #6b7280;
+      margin-left: 10px;
+    }
+
+    .result-big {
+      font-size: 32px;
+      font-weight: 700;
+      color: #16a34a;
+    }
+
+    .metric {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    .charts {
+      margin-top: 24px;
+    }
+
+    footer {
+      text-align: center;
+      margin: 40px 0;
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Email Personalization ROI Calculator</h1>
+    <p>Estimate engagement and revenue impact from email personalization</p>
+  </header>
+
+  <div class="container">
+    <div class="grid">
+
+      <!-- INPUT CARD -->
+      <div class="card">
+        <h2>Inputs</h2>
+
+        <label>Alumni Email List Size</label>
+        <input id="listSize" type="number" value="50000" />
+
+        <label>Current Open Rate (%)</label>
+        <input id="openRate" type="number" value="20" />
+
+        <label>Current Click Through Rate (%)</label>
+        <input id="ctr" type="number" value="2.5" />
+
+        <label>Current Conversion Rate (%)</label>
+        <input id="conversion" type="number" value="5" />
+
+        <label>Average Donation ($)</label>
+        <input id="donation" type="number" value="150" />
+
+        <label>Campaigns Per Year</label>
+        <input id="campaigns" type="number" value="12" />
+
+        <label>Implementation Investment ($)</label>
+        <input id="investment" type="number" value="50000" />
+
+        <button onclick="calculate()">Calculate ROI</button>
+        <button class="secondary" onclick="resetForm()">Reset</button>
+      </div>
+
+      <!-- RESULTS CARD -->
+      <div class="card">
+        <h2>Results</h2>
+
+        <div class="metric">
+          <span>Projected Additional Revenue</span>
+          <strong id="additionalRevenue">$0</strong>
+        </div>
+
+        <div class="metric">
+          <span>Projected ROI</span>
+          <strong id="roi">0%</strong>
+        </div>
+
+        <div class="metric">
+          <span>New Open Rate</span>
+          <strong id="newOpen">0%</strong>
+        </div>
+
+        <div class="metric">
+          <span>New CTR</span>
+          <strong id="newCtr">0%</strong>
+        </div>
+
+        <div class="metric">
+          <span>New Conversion</span>
+          <strong id="newConv">0%</strong>
+        </div>
+
+        <div class="result-big" id="headlineROI">
+          ROI: 0%
+        </div>
+      </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="card charts">
+      <h2>Performance Comparison</h2>
+      <canvas id="comparisonChart"></canvas>
+    </div>
+  </div>
+
+  <footer>
+    Estimates based on industry personalization research benchmarks.
+  </footer>
+
+<script>
+let chart;
+
+function formatCurrency(num) {
+  return "$" + num.toLocaleString(undefined, { maximumFractionDigits: 0 });
+}
+
+function calculate() {
+  const listSize = Number(document.getElementById("listSize").value);
+  const openRate = Number(document.getElementById("openRate").value) / 100;
+  const ctr = Number(document.getElementById("ctr").value) / 100;
+  const conv = Number(document.getElementById("conversion").value) / 100;
+  const donation = Number(document.getElementById("donation").value);
+  const campaigns = Number(document.getElementById("campaigns").value);
+  const investment = Number(document.getElementById("investment").value);
+
+  const newOpen = openRate * 1.5;
+  const newCtr = ctr * 1.41;
+  const newConv = conv * 3.02;
+
+  const currentRevenue = listSize * openRate * ctr * conv * donation * campaigns;
+  const newRevenue = listSize * newOpen * newCtr * newConv * donation * campaigns;
+
+  const additionalRevenue = newRevenue - currentRevenue;
+  const roi = ((additionalRevenue - investment) / investment) * 100;
+
+  document.getElementById("additionalRevenue").innerText = formatCurrency(additionalRevenue);
+  document.getElementById("roi").innerText = roi.toFixed(1) + "%";
+  document.getElementById("headlineROI").innerText = "ROI: " + roi.toFixed(1) + "%";
+
+  document.getElementById("newOpen").innerText = (newOpen * 100).toFixed(1) + "%";
+  document.getElementById("newCtr").innerText = (newCtr * 100).toFixed(2) + "%";
+  document.getElementById("newConv").innerText = (newConv * 100).toFixed(2) + "%";
+
+  drawChart(currentRevenue, newRevenue);
+}
+
+function drawChart(currentRevenue, newRevenue) {
+  const ctx = document.getElementById("comparisonChart");
+
+  if (chart) chart.destroy();
+
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Current Revenue', 'Personalized Revenue'],
+      datasets: [{
+        label: 'Annual Revenue ($)',
+        data: [currentRevenue, newRevenue]
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false }
+      }
+    }
+  });
+}
+
+function resetForm() {
+  location.reload();
+}
+</script>
+
+</body>
+</html>
